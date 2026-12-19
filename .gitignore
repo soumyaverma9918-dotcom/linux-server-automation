@@ -1,0 +1,13 @@
+*.pyc
+__pycache__/
+.venv/
+venv/
+.env
+reports/*.txt
+reports/*.json
+reports/*.log
+backups/
+*.tar.gz
+*.sha256
+.DS_Store
+Thumbs.db

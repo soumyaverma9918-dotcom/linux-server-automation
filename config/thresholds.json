@@ -1,0 +1,35 @@
+{
+  "cpu": {
+    "warning_percent": 75,
+    "critical_percent": 90,
+    "sample_interval_seconds": 0.5
+  },
+  "memory": {
+    "warning_percent": 80,
+    "critical_percent": 92
+  },
+  "disk": {
+    "warning_percent": 80,
+    "critical_percent": 90,
+    "paths": ["auto"]
+  },
+  "logs": {
+    "paths": [
+      "/var/log/syslog",
+      "/var/log/auth.log",
+      "/var/log/messages"
+    ],
+    "max_lines": 500,
+    "warning_matches": 5,
+    "critical_matches": 20,
+    "keywords": [
+      "ERROR",
+      "CRITICAL",
+      "FAILED",
+      "Failed password",
+      "Out of memory",
+      "Segfault",
+      "WARNING"
+    ]
+  }
+}
