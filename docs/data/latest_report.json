@@ -1,0 +1,78 @@
+{
+  "timestamp_utc": "2026-12-19T12:40:00+00:00",
+  "overall_status": "WARNING",
+  "system": {
+    "hostname": "linux-runner-preview",
+    "os": "Linux 6.8 (Ubuntu 24.04 LTS)",
+    "architecture": "x86_64",
+    "python_version": "3.12.7",
+    "cpu_cores": 4,
+    "uptime_seconds": 4380,
+    "uptime_human": "1h 13m",
+    "load_average_1m_5m_15m": [0.42, 0.36, 0.29]
+  },
+  "cpu": {
+    "used_percent": 28.4,
+    "source": "/proc/stat",
+    "status": "OK"
+  },
+  "memory": {
+    "total_gb": 15.62,
+    "used_gb": 6.42,
+    "available_gb": 9.20,
+    "used_percent": 41.1,
+    "source": "/proc/meminfo",
+    "status": "OK"
+  },
+  "disks": [
+    {
+      "path": "/",
+      "total_gb": 72.34,
+      "used_gb": 34.18,
+      "free_gb": 38.16,
+      "used_percent": 47.2,
+      "status": "OK"
+    }
+  ],
+  "logs": {
+    "status": "WARNING",
+    "sources_checked": ["sample_data/sample_syslog.log"],
+    "skipped_sources": [],
+    "total_lines_scanned": 14,
+    "matched_count": 5,
+    "counts_by_keyword": {
+      "ERROR": 1,
+      "FAILED": 2,
+      "Failed password": 2,
+      "Out of memory": 1,
+      "WARNING": 1
+    },
+    "recent_matches": [
+      {
+        "source": "sample_data/sample_syslog.log",
+        "keywords": ["FAILED", "Failed password"],
+        "line": "Dec 19 08:07:19 web-server-01 sshd[2104]: Failed password for invalid user admin from 203.0.113.42 port 44812 ssh2"
+      },
+      {
+        "source": "sample_data/sample_syslog.log",
+        "keywords": ["FAILED", "Failed password"],
+        "line": "Dec 19 08:07:22 web-server-01 sshd[2104]: Failed password for invalid user admin from 203.0.113.42 port 44812 ssh2"
+      },
+      {
+        "source": "sample_data/sample_syslog.log",
+        "keywords": ["WARNING"],
+        "line": "Dec 19 08:12:40 web-server-01 app[3310]: WARNING: Cache miss rate exceeded 40% in the last 5 minutes"
+      },
+      {
+        "source": "sample_data/sample_syslog.log",
+        "keywords": ["ERROR"],
+        "line": "Dec 19 08:15:11 web-server-01 app[3310]: ERROR: Connection timeout while reaching redis://127.0.0.1:6379"
+      },
+      {
+        "source": "sample_data/sample_syslog.log",
+        "keywords": ["Out of memory"],
+        "line": "Dec 19 08:18:45 web-server-01 kernel: [14822.104211] app[3310]: Out of memory: Killed process 3310 (worker)"
+      }
+    ]
+  }
+}

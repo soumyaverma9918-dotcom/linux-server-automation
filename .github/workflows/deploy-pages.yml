@@ -1,0 +1,124 @@
+name: CI & Deploy Dashboard to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Check Bash script syntax
+        run: |
+          chmod +x bash/*.sh python/server_health.py
+          bash -n bash/*.sh
+
+      - name: Smoke-test Bash automation scripts
+        run: |
+          ./bash/cleanup_logs.sh --dir sample_data --dry-run
+          ./bash/backup_configs.sh --source config --dest /tmp/test_backups --dry-run
+          ./bash/setup_cron.sh --print
+
+      - name: Generate live Ubuntu Linux health snapshot
+        run: |
+          mkdir -p docs/data
+          set +e
+          python3 python/server_health.py \
+            --log-file sample_data/sample_syslog.log \
+            --json \
+            --output docs/data/latest_report.json
+          EXIT_CODE=$?
+          set -e
+          echo "Health check exit code: ${EXIT_CODE}"
+          if [[ "${EXIT_CODE}" -ne 0 && "${EXIT_CODE}" -ne 1 && "${EXIT_CODE}" -ne 2 ]]; then
+            echo "Unexpected failure exit code: ${EXIT_CODE}" >&2
+            exit "${EXIT_CODE}"
+          fi
+          cp config/thresholds.json docs/data/thresholds.json
+
+      - name: Update trend history snapshot
+        run: |
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          import urllib.request
+
+          history_path = Path("docs/data/history.json")
+          report_path = Path("docs/data/latest_report.json")
+          live_url = "https://soumyaverma9918-dotcom.github.io/linux-server-automation/data/history.json"
+
+          history = []
+          try:
+              with urllib.request.urlopen(live_url, timeout=8) as resp:
+                  if resp.status == 200:
+                      loaded = json.loads(resp.read().decode("utf-8"))
+                      if isinstance(loaded, list):
+                          history = loaded
+          except Exception:
+              if history_path.is_file():
+                  try:
+                      loaded = json.loads(history_path.read_text(encoding="utf-8"))
+                      if isinstance(loaded, list):
+                          history = loaded
+                  except Exception:
+                      history = []
+
+          report = json.loads(report_path.read_text(encoding="utf-8"))
+          disks = report.get("disks") or []
+          entry = {
+              "timestamp_utc": report.get("timestamp_utc"),
+              "overall_status": report.get("overall_status"),
+              "cpu_percent": (report.get("cpu") or {}).get("used_percent"),
+              "memory_percent": (report.get("memory") or {}).get("used_percent"),
+              "disk_percent": disks[0].get("used_percent") if disks else None,
+              "log_matches": (report.get("logs") or {}).get("matched_count", 0),
+          }
+
+          if not history or history[-1].get("timestamp_utc") != entry["timestamp_utc"]:
+              history.append(entry)
+          history = history[-24:]
+          history_path.write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
+          print(f"Saved {len(history)} history snapshot(s).")
+          EOF
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

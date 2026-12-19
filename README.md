@@ -1,6 +1,8 @@
 # Linux Server Automation using Python and Bash
 
-A lightweight, zero-dependency foundation project for monitoring Linux server health and automating routine sysadmin tasks using **Python 3** (standard library only) and **Bash**.
+A lightweight, zero-dependency foundation project for monitoring Linux server health and automating routine sysadmin tasks using **Python 3** (standard library only) and **Bash**, complete with a live **GitHub Pages** monitoring dashboard updated automatically by GitHub Actions.
+
+**Live Dashboard:** https://soumyaverma9918-dotcom.github.io/linux-server-automation/
 
 > **Why zero external dependencies?** You can drop this project onto any Linux server or VM with Python 3 and Bash installed—no `pip install` or virtual environment required.
 
@@ -48,6 +50,13 @@ linux-server-automation/
 │   └── setup_cron.sh           # Cron schedule preview/installer
 ├── sample_data/
 │   └── sample_syslog.log       # Sample Linux syslog for testing anywhere
+├── .github/workflows/
+│   └── deploy-pages.yml        # CI tests, live Ubuntu scan & GitHub Pages deploy
+├── docs/
+│   ├── index.html              # Static monitoring dashboard (GitHub Pages)
+│   ├── styles.css
+│   ├── app.js
+│   └── data/                   # JSON snapshots (latest report, history, thresholds)
 ├── reports/
 │   └── .gitkeep                # Generated reports (gitignored)
 └── tests/

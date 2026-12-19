@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux Server Automation Dashboard</title>
+  <meta
+    name="description"
+    content="Live monitoring dashboard for the Linux Server Automation project powered by Python 3, Bash, and GitHub Actions."
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">&gt;_</div>
+        <div>
+          <h1>Linux Server Automation</h1>
+          <p class="subtitle">Zero-dependency Python 3 health monitor &amp; Bash task automation</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="refreshBtn" class="btn btn-primary" type="button">Refresh Data</button>
+        <a id="downloadJsonBtn" class="btn" href="./data/latest_report.json" download="latest_report.json">Download JSON</a>
+        <a
+          class="btn"
+          href="https://github.com/soumyaverma9918-dotcom/linux-server-automation"
+          target="_blank"
+          rel="noopener noreferrer"
+        >GitHub Repo</a>
+      </div>
+    </header>
+
+    <section class="status-banner" aria-label="Server status overview">
+      <div class="status-left">
+        <span id="overallPill" class="status-pill status-UNKNOWN">
+          <span class="status-dot"></span>
+          <span id="overallText">LOADING</span>
+        </span>
+        <div class="host-meta">
+          <span id="hostName" class="host-name">connecting...</span>
+          <span id="hostDetails" class="host-details">Fetching latest health snapshot</span>
+        </div>
+      </div>
+      <div class="status-stats">
+        <div class="mini-stat">
+          <span class="mini-stat-label">Uptime</span>
+          <span id="statUptime" class="mini-stat-value">—</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Load Avg (1/5/15m)</span>
+          <span id="statLoad" class="mini-stat-value">—</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Cores / Python</span>
+          <span id="statRuntime" class="mini-stat-value">—</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Last Scan (UTC)</span>
+          <span id="statTimestamp" class="mini-stat-value">—</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="metrics-grid" aria-label="Resource utilization">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">CPU Usage</h2>
+            <span id="cpuSource" class="card-sub">/proc/stat</span>
+          </div>
+          <span id="cpuBadge" class="badge status-UNKNOWN">—</span>
+        </div>
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+              <circle id="cpuRing" class="gauge-fill" cx="60" cy="60" r="50" stroke="#22c55e"></circle>
+            </svg>
+            <div class="gauge-label">
+              <span id="cpuVal" class="gauge-value">—</span>
+              <span class="gauge-unit">percent</span>
+            </div>
+          </div>
+          <div class="metric-meta">
+            <div>Cores: <strong id="cpuCores">—</strong></div>
+            <div>Load (1m): <strong id="cpuLoad1m">—</strong></div>
+            <div>Collector: <strong>stdlib /proc</strong></div>
+          </div>
+        </div>
+        <div id="cpuThresh" class="threshold-note">
+          <span>Warn: 75%</span>
+          <span>Crit: 90%</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Memory Usage</h2>
+            <span id="memSource" class="card-sub">/proc/meminfo</span>
+          </div>
+          <span id="memBadge" class="badge status-UNKNOWN">—</span>
+        </div>
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+              <circle id="memRing" class="gauge-fill" cx="60" cy="60" r="50" stroke="#a78bfa"></circle>
+            </svg>
+            <div class="gauge-label">
+              <span id="memVal" class="gauge-value">—</span>
+              <span class="gauge-unit">percent</span>
+            </div>
+          </div>
+          <div class="metric-meta">
+            <div>Used: <strong id="memUsed">—</strong></div>
+            <div>Total: <strong id="memTotal">—</strong></div>
+            <div>Available: <strong id="memAvail">—</strong></div>
+          </div>
+        </div>
+        <div id="memThresh" class="threshold-note">
+          <span>Warn: 80%</span>
+          <span>Crit: 92%</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Disk Space</h2>
+            <span id="diskSummary" class="card-sub">shutil.disk_usage</span>
+          </div>
+          <span id="diskBadge" class="badge status-UNKNOWN">—</span>
+        </div>
+        <div class="gauge-wrap">
+          <div class="gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="gauge-bg" cx="60" cy="60" r="50"></circle>
+              <circle id="diskRing" class="gauge-fill" cx="60" cy="60" r="50" stroke="#38bdf8"></circle>
+            </svg>
+            <div class="gauge-label">
+              <span id="diskVal" class="gauge-value">—</span>
+              <span class="gauge-unit">percent</span>
+            </div>
+          </div>
+          <div class="metric-meta">
+            <div>Mount: <strong id="diskMount">/</strong></div>
+            <div>Used: <strong id="diskUsed">—</strong></div>
+            <div>Free: <strong id="diskFree">—</strong></div>
+          </div>
+        </div>
+        <div id="diskList" class="disk-list"></div>
+        <div id="diskThresh" class="threshold-note">
+          <span>Warn: 80%</span>
+          <span>Crit: 90%</span>
+        </div>
+      </article>
+    </section>
+
+    <section class="two-col">
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">System Log Inspector</h2>
+            <span id="logSubtitle" class="card-sub">0 matches scanned</span>
+          </div>
+          <span id="logBadge" class="badge status-UNKNOWN">—</span>
+        </div>
+        <div class="log-controls">
+          <input
+            id="logSearch"
+            class="search-input"
+            type="search"
+            placeholder="Filter log entries (e.g. sshd, redis, OOM)..."
+            aria-label="Filter log entries"
+          />
+        </div>
+        <div id="logChips" class="chips" role="group" aria-label="Filter by keyword"></div>
+        <div id="logFeed" class="log-feed">
+          <div class="empty-state">Loading log events...</div>
+        </div>
+      </article>
+
+      <article class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Metrics Trend &amp; Keyword Counts</h2>
+            <span id="historyCount" class="card-sub">0 snapshots</span>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="trendChart" viewBox="0 0 420 190" aria-label="CPU, memory, and disk trend chart"></svg>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background: #22c55e;"></span>CPU %</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: #a78bfa;"></span>Memory %</span>
+            <span class="legend-item"><span class="legend-swatch" style="background: #38bdf8;"></span>Disk %</span>
+          </div>
+        </div>
+        <div id="keywordBars" class="keyword-bars"></div>
+      </article>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Bash Automation &amp; Cron Schedule</h2>
+          <span class="card-sub">Automated maintenance tasks included in bash/</span>
+        </div>
+        <a
+          class="btn"
+          href="https://github.com/soumyaverma9918-dotcom/linux-server-automation/actions"
+          target="_blank"
+          rel="noopener noreferrer"
+        >View Workflow Runs</a>
+      </div>
+      <div class="scripts-grid">
+        <div class="script-card">
+          <div class="script-head">
+            <span class="script-name">bash/run_health_check.sh</span>
+            <span class="script-schedule">*/15 * * * *</span>
+          </div>
+          <p class="script-desc">Runs Python health checks, saves timestamped .txt &amp; .json reports, and prunes older reports.</p>
+          <div class="cmd-row">
+            <code>./bash/run_health_check.sh --log-file sample_data/sample_syslog.log</code>
+            <button class="copy-btn" type="button" data-copy="./bash/run_health_check.sh --log-file sample_data/sample_syslog.log">Copy</button>
+          </div>
+        </div>
+
+        <div class="script-card">
+          <div class="script-head">
+            <span class="script-name">bash/cleanup_logs.sh</span>
+            <span class="script-schedule">0 2 * * *</span>
+          </div>
+          <p class="script-desc">Compresses .log files older than 7 days with gzip and removes .gz archives older than 30 days.</p>
+          <div class="cmd-row">
+            <code>./bash/cleanup_logs.sh --dir /var/log --dry-run</code>
+            <button class="copy-btn" type="button" data-copy="./bash/cleanup_logs.sh --dir /var/log --dry-run">Copy</button>
+          </div>
+        </div>
+
+        <div class="script-card">
+          <div class="script-head">
+            <span class="script-name">bash/backup_configs.sh</span>
+            <span class="script-schedule">0 3 * * *</span>
+          </div>
+          <p class="script-desc">Creates timestamped .tar.gz archives with SHA-256 checksums and retains only the latest N backups.</p>
+          <div class="cmd-row">
+            <code>./bash/backup_configs.sh --source config --dest backups --keep 7</code>
+            <button class="copy-btn" type="button" data-copy="./bash/backup_configs.sh --source config --dest backups --keep 7">Copy</button>
+          </div>
+        </div>
+
+        <div class="script-card">
+          <div class="script-head">
+            <span class="script-name">bash/setup_cron.sh</span>
+            <span class="script-schedule">One-time</span>
+          </div>
+          <p class="script-desc">Safely previews or installs the managed crontab block on any Linux server.</p>
+          <div class="cmd-row">
+            <code>./bash/setup_cron.sh --print</code>
+            <button class="copy-btn" type="button" data-copy="./bash/setup_cron.sh --print">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Generated automatically by <code>python/server_health.py</code> on Ubuntu Linux via GitHub Actions</span>
+      <span>Built by <a href="https://github.com/soumyaverma9918-dotcom" target="_blank" rel="noopener noreferrer">Soumya Verma</a></span>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
